@@ -4,7 +4,7 @@ Site statique (GitHub Pages), copie du moteur du site de Luka (luka-6eme) avec q
 À lire avant toute évolution, au lieu d'explorer le code.
 
 ## Arborescence
-- `index.html` : accueil, choix de la matière (Maths, Dictée, Histoire).
+- `index.html` : accueil, choix de la matière (Maths, Dictée, Conjugaison, Histoire).
 - `commun/moteur.js` (mécanique), `commun/style.css` (thème violet, mode sombre ; couleur `--maths`).
 - `maths/index.html`, `dictee/index.html` : contenu seul (couleurs `--maths`, `--dictee`). `outils/test.py` : test automatique.
 
@@ -14,7 +14,7 @@ Site statique (GitHub Pages), copie du moteur du site de Luka (luka-6eme) avec q
 - Les `id` des thèmes existants.
 
 ## Ids déjà pris
-maths : m21 … m28 (Fiche 2 - 1 à 8), m2b (bilan fiche 2), m10c m10m m10v m10r m10s m10p m10k (Leçon 10), mmon1 … mmon5 (Utiliser la monnaie), mfr1 mfr2 (Les fractions), mfr1 mfr2 (Les fractions) · dictee : d9 (liste 9 · La lettre e), d10 (liste 10 · Les accents ; parties l10a l10b m10 t10) · histoire : thème `hist`, textes h2, h3o, h3f, h4 (leçons 2 à 4).
+maths : m21 … m28 (Fiche 2 - 1 à 8), m2b (bilan fiche 2), m10c m10m m10v m10r m10s m10p m10k (Leçon 10), mmon1 … mmon5 (Utiliser la monnaie), mfr1 mfr2 (Les fractions), mfr1 mfr2 (Les fractions) · dictee : d9 (liste 9 · La lettre e), d10 (liste 10 · Les accents ; parties l10a l10b m10 t10), d11 (liste 11 · La lettre s ; parties l11a l11b m11 t11) · francais : cj1 (présent -er), cj2 (être et avoir), cj3 (je révise tout) · histoire : thème `hist`, textes h2, h3o, h3f, h4 (leçons 2 à 4).
 Convention : `m<n° fiche><n° exo>`, `m<n° fiche>b` pour le bilan.
 
 ## Ajouts au moteur (par rapport à luka-6eme)
@@ -59,6 +59,11 @@ Un seul thème `hist` de type **leçon à trous** (`trous:true`) ; une leçon = 
 `mots([["mot à écrire", "indice facultatif"], …])` ; thème `{id:"d<n° liste>", nom:"<n°> · <titre>", dictee:true, muet:true, maitrise:2, mots, parties:[{id, nom, e, mots:[…]}, {id, nom:"Tout mélangé"}]}`.
 Orthographe stricte (accents comptés), majuscule exigée seulement si le mot en a une, « oe » accepté pour « œ »,
 oubli de l'article signalé. Indice affiché seulement pour les mots ambigus à l'oral (haut, plus, chez…) et les verbes.
+
+## Conjugaison (francais/index.html, couleur `--francais`)
+Verbes `{inf, f:[6 formes], c:[compléments]}` : `er(inf, ...compl)` pour le 1er groupe, `ETRE` / `AVOIR` (avec `faux` = fautes qui s'entendent pareil).
+Générateurs `G` : terminaison (1er groupe seulement), conjugaison, orthographe, pronom, etiquettes (type `ordre`, 2 étiquettes pièges), ecrire.
+« je » devient « j' » devant voyelle. Thème = liste de parties + `pool` de verbes ; leçon dans `regle`. Ajouter un verbe = une ligne dans `VER`.
 
 ## Avant livraison
 `python3 outils/test.py` doit afficher « Tout est OK ✔ » et « Erreurs JS : aucune » (QCM et saisies testés).

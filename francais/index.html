@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conjugaison · Le cahier de Lina</title>
+<link rel="stylesheet" href="../commun/style.css">
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<input type="file" id="fichier" accept=".json,application/json" hidden>
+<script src="../commun/moteur.js"></script>
+<script>
+"use strict";
+/* ============ CONJUGAISON · LE PRÉSENT ============
+   Un verbe = { inf, f:[6 formes je…ils], c:[compléments] }. Personnes : 0 je, 1 tu, 2 il/elle/on, 3 nous, 4 vous, 5 ils/elles. */
+const hasard = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const un = l => l[Math.floor(Math.random()*l.length)];
+const pris = (l, n) => melange(l).slice(0, n);
+const TERM = ["e", "es", "e", "ons", "ez", "ent"];
+const PRON = [["je"], ["tu"], ["il", "elle", "on"], ["nous"], ["vous"], ["ils", "elles"]];
+const voyelle = v => /^[aeéêiouyh]/i.test(v.f[0]);
+const pronom = (v, p, choix) => p === 0 && voyelle(v) ? "j'" : choix || un(PRON[p]);
+const Maj = s => s[0].toUpperCase() + s.slice(1);
+const colle = (pr, forme) => pr.endsWith("'") ? pr + forme : pr + " " + forme;   // j'aime / je pense
+
+// 1er groupe : radical + terminaison
+const er = (inf, ...c) => ({ inf, rad:inf.slice(0, -2), f:TERM.map(t => inf.slice(0, -2) + t), c, groupe:1 });
+const VER = [
+  er("penser", "à l'école"), er("regarder", "la télévision"), er("chanter", "une chanson"), er("jouer", "au ballon"),
+  er("danser", "dans la cour"), er("dessiner", "un panda"), er("cuisiner", "des légumes"), er("proposer", "un repas"),
+  er("contempler", "l'océan"), er("chercher", "un coquillage"), er("trouver", "un livre"), er("travailler", "à la bibliothèque"),
+  er("fouiller", "le sable"), er("laisser", "une empreinte"), er("chasser", "dans la savane"), er("grimper", "dans un arbre"),
+  er("décorer", "le sapin"), er("préparer", "un gâteau"), er("aimer", "la forêt"), er("arriver", "à la plage"),
+  er("écouter", "une histoire"), er("rêver", "de la mer"),
+];
+const ETRE = { inf:"être", f:["suis", "es", "est", "sommes", "êtes", "sont"], c:["à l'école", "dans la cour", "en vacances", "à la plage"],
+  faux:[["suit", "sui"], ["est", "et"], ["es", "et"], ["somme", "somes"], ["ête", "étes"], ["son", "sons"]] };
+const AVOIR = { inf:"avoir", f:["ai", "as", "a", "avons", "avez", "ont"], c:["faim", "un chat", "un cahier", "hâte", "un copain"],
+  faux:[["ais", "ait"], ["a", "à"], ["à", "as"], ["avon", "avont"], ["avé", "aver"], ["on", "onts"]] };
+// fautes d'orthographe qui s'entendent pareil (1er groupe)
+const FAUX_ER = [["es", "ent"], ["e", "ent"], ["es", "ent"], ["on", "ont"], ["é", "er"], ["e", "es"]];
+const fauxDe = (v, p) => v.faux ? v.faux[p] : FAUX_ER[p].map(t => v.rad + t);
+
+// une phrase au hasard : verbe, personne, pronom, complément
+function tire(pool){ const v = un(pool), p = hasard(0, 5), pr = pronom(v, p); return { v, p, pr, c:un(v.c), bon:v.f[p] }; }
+const phrase = x => `${Maj(colle(x.pr, x.bon))} ${x.c}.`;
+const rappel = x => `${phrase(x)} (${x.v.inf} avec ${x.pr === "j'" ? "je" : x.pr})`;
+const astuce = x => x.v.groupe ? `Avec « ${x.p === 0 ? "je" : PRON[x.p].join(" / ")} », la terminaison est -${TERM[x.p]} : ${x.v.rad}${TERM[x.p]}.`
+  : `${Maj(x.v.inf)} : ${x.v.f.map((f, p) => colle(pronom(x.v, p, PRON[p][0]), f)).join(", ")}.`;
+const trou = x => `<span style="white-space:nowrap">${x.pr === "j'" ? "J'" : Maj(x.pr)} …</span> ${x.c}. <span class="doux">(${x.v.inf})</span>`;
+
+const G = {
+  // la bonne terminaison (1er groupe)
+  terminaison(pool){ const x = tire(pool.filter(v => v.groupe));
+    const ch = [...new Set(TERM)].filter(t => t !== TERM[x.p]);
+    return { kind:"qcm", consigne:"Choisis la bonne terminaison.", html:`${x.pr === "j'" ? "J'" : Maj(x.pr) + " "}${x.v.rad}<b>…</b> ${x.c}. <span class="doux">(${x.v.inf})</span>`,
+      choix:melange([TERM[x.p], ...pris(ch, 3)]).map(t => "-" + t), bonne:"-" + TERM[x.p], rappel:rappel(x), astuce:astuce(x) }; },
+  // le bon verbe dans la phrase
+  conjugaison(pool){ const x = tire(pool);
+    let autres = [...new Set(x.v.f)].filter(f => f !== x.bon);
+    if (!x.v.groupe){ const autre = x.v === ETRE ? AVOIR : ETRE; autres = [autre.f[x.p], ...pris(autres, 2)]; }
+    return { kind:"qcm", consigne:"Choisis le verbe bien conjugué.", html:trou(x),
+      choix:melange([x.bon, ...pris(autres, 3)]), bonne:x.bon, rappel:rappel(x), astuce:astuce(x) }; },
+  // la bonne orthographe (fautes qui s'entendent pareil)
+  orthographe(pool){ const x = tire(pool);
+    return { kind:"qcm", consigne:`Choisis la bonne orthographe du verbe ${x.v.inf}.`, html:`… ${x.c}.`,
+      choix:melange([x.bon, ...fauxDe(x.v, x.p)]).map(f => colle(x.pr, f)), bonne:colle(x.pr, x.bon), rappel:rappel(x),
+      astuce:astuce(x) + " Ces mots se disent pareil : c'est le pronom qui donne la terminaison." }; },
+  // le bon pronom
+  pronom(pool){ const x = tire(pool), bonP = x.pr === "j'" ? "J'" : Maj(x.pr);
+    const autres = [0, 1, 2, 3, 4, 5].filter(q => x.v.f[q] !== x.bon).map(q => q === 0 && voyelle(x.v) ? "J'" : Maj(un(PRON[q])));
+    return { kind:"qcm", consigne:"Choisis le bon pronom.", html:`… <b>${x.bon}</b> ${x.c}.`,
+      choix:melange([bonP, ...pris(autres, 3)]), bonne:bonP, rappel:rappel(x), astuce:astuce(x) }; },
+  // étiquettes à remettre dans l'ordre (avec 2 étiquettes pièges)
+  etiquettes(pool){ const x = tire(pool), bonP = x.pr === "j'" ? "J'" : Maj(x.pr);
+    const fauxF = un([...new Set(x.v.f)].filter(f => f !== x.bon));
+    const qs = [0, 1, 2, 3, 4, 5].filter(q => q !== 0 && ![x.bon, fauxF].includes(x.v.f[q]));
+    const fauxP = Maj(un(PRON[un(qs)]));
+    const mots = [bonP, x.bon, x.c, fauxF, fauxP];
+    return { kind:"ordre", consigne:`Touche les étiquettes dans l'ordre pour écrire une phrase juste avec le verbe ${x.v.inf}. Attention, il y a 2 étiquettes en trop !`,
+      mots, cible:[bonP, x.bon, x.c].join(" "), bonne:[bonP, x.bon, x.c].join("|"), rappel:rappel(x), astuce:astuce(x) }; },
+  // j'écris le verbe
+  ecrire(pool){ const x = tire(pool);
+    return { kind:"texte", consigne:"Écris le verbe conjugué.", html:trou(x), ok:[x.bon], aide:"le verbe seulement", bonne:x.bon, rappel:rappel(x), astuce:astuce(x) }; },
+};
+const PARTIES = {
+  terminaison:{fr:"La terminaison", d:"je choisis la bonne fin du verbe", e:"🧩"},
+  conjugaison:{fr:"Le bon verbe", d:"je choisis le verbe bien conjugué", e:"🌸"},
+  orthographe:{fr:"La bonne orthographe", d:"ils se disent pareil, lequel est juste ?", e:"🔍"},
+  pronom:{fr:"Le bon pronom", d:"je choisis qui fait l'action", e:"👧"},
+  etiquettes:{fr:"Les étiquettes", d:"je remets la phrase dans l'ordre", e:"🏷️"},
+  ecrire:{fr:"J'écris", d:"j'écris le verbe moi-même", e:"🚀"},
+};
+const parties = l => l.map(k => ({ en:k, ...PARTIES[k] }));
+const gens = (l, pool) => Object.fromEntries(l.map(k => [k, () => G[k](pool)]));
+
+/* ---- leçons ---- */
+const tab = (titre, v, prons) => `<div style="overflow-x:auto"><table class="regle"><thead><tr><th>Pronom personnel sujet</th><th>${titre}</th></tr></thead>
+  <tbody>${v.map((f, p) => `<tr><th>${prons[p]}</th><td>${f}</td></tr>`).join("")}</tbody></table></div>`;
+const PENSER = ["pense", "penses", "pense", "pensons", "pensez", "pensent"].map(f => f.replace(/(e|es|ons|ez|ent)$/, "<b>$1</b>"));
+const LECON_ER = `<h2>Conjuguer un verbe</h2>
+  <div class="calc">Pour conjuguer un verbe, on utilise des <b>pronoms personnels sujets</b> du verbe :</div>
+  <div style="overflow-x:auto"><table class="regle"><thead><tr><th></th><th>Singulier</th><th>Pluriel</th></tr></thead><tbody>
+    <tr><th>1<sup>re</sup> personne</th><td>je</td><td>nous</td></tr>
+    <tr><th>2<sup>e</sup> personne</th><td>tu</td><td>vous</td></tr>
+    <tr><th>3<sup>e</sup> personne</th><td>il, elle, on</td><td>ils, elles</td></tr></tbody></table></div>
+  <div class="calc">Un verbe est formé de deux parties :<br>• une partie qui le plus souvent ne change pas (<b>le radical</b>) ;<br>• une <b>terminaison</b> qui varie.<br>
+    Conjuguer un verbe, c'est faire <b>changer sa forme</b>.</div>
+  <div class="calc">Nous <u>avons regardé</u> la télévision. <b>Passé</b><br>Nous <u>regardons</u> la télévision. <b>Présent</b><br>Nous <u>regarderons</u> la télévision. <b>Futur</b></div>
+  <h2>Le présent des verbes en -er</h2>
+  <div class="calc">Les verbes du <b>1<sup>er</sup> groupe</b> se terminent par <b>-er</b> à l'infinitif.<br>Ils se conjuguent tous comme le verbe « penser ».</div>
+  ${tab("Penser", PENSER, ["j' / je", "tu", "il, elle, on", "nous", "vous", "ils / elles"])}
+  <div class="calc"><b>Regarder</b><br>Je regard<u>e</u><br>Tu regard<u>es</u><br>Il / elle / on regard<u>e</u><br>Nous regard<u>ons</u><br>Vous regard<u>ez</u><br>Ils / elles regard<u>ent</u></div>
+  <div class="calc">💡 Devant une voyelle, « je » devient « j' » : <b>j'aime</b>, <b>j'écoute</b>.</div>`;
+const LECON_EA = `<div class="calc"><b>Être</b> et <b>avoir</b> ne se conjuguent pas comme les verbes en -er : il faut les apprendre par cœur !</div>
+  ${tab("Être", ETRE.f, ["je", "tu", "il, elle, on", "nous", "vous", "ils, elles"])}
+  ${tab("Avoir", AVOIR.f, ["j'", "tu", "il, elle, on", "nous", "vous", "ils, elles"])}
+  <div class="calc">💡 Attention aux mots qui se disent pareil :<br><b>tu es</b> / <b>il est</b> &nbsp;·&nbsp; <b>tu as</b> / <b>il a</b> (sans accent !) &nbsp;·&nbsp; <b>ils sont</b> / <b>ils ont</b></div>`;
+
+const K_ER = ["terminaison", "conjugaison", "orthographe", "pronom", "etiquettes", "ecrire"];
+const K_EA = ["conjugaison", "orthographe", "pronom", "etiquettes", "ecrire"];
+[
+  { id:"cj1", nom:"Le présent des verbes en -er", e:"✏️", k:K_ER, pool:VER, regle:LECON_ER },
+  { id:"cj2", nom:"Être et avoir au présent", e:"⭐", k:K_EA, pool:[ETRE, AVOIR], regle:LECON_EA },
+  { id:"cj3", nom:"Je révise tout", e:"🏆", k:K_EA, pool:[...VER, ETRE, AVOIR, ETRE, AVOIR, ETRE, AVOIR], regle:LECON_ER + "<h2>Être et avoir</h2>" + LECON_EA },
+].forEach(x => THEMES.push({ id:x.id, nom:x.nom, titre:x.nom, matiere:"Français", e:x.e, c:"var(--francais)",
+  gram:true, muet:true, maitrise:5, unite:"niveaux", nb:8, regle:x.regle, regleNom:"La leçon", mots:parties(x.k), gen:gens(x.k, x.pool) }));
+
+demarrer({ titre:"Conjugaison", e:"📝" });
+</script>
+</body>
+</html>

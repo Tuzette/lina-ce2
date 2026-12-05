@@ -48,6 +48,23 @@ THEMES.push({ id:"d10", nom:"10 · Les accents", e:"🟣", c:"var(--dictee)", di
     { id:"t10",  nom:"Tout mélangé", e:"🏆" },
   ] });
 
+/* ---- 11 · La lettre s (liste + mémo) ---- */
+const L11A = mots([["un légume"], ["manger", VERBE], ["cuisiner", VERBE], ["une sauce"], ["un pays", "comme dans : la France est un pays"]]);
+const L11B = mots([["du poisson"], ["un repas"], ["proposer", VERBE], ["sucré", "le contraire de salé"], ["sauvage"]]);
+const M11 = mots([["du sable"], ["un secret"], ["sept", "le nombre 7"], ["savourer", VERBE], ["un masque"], ["l'escargot"],
+  ["espérer", VERBE], ["un mensonge"], ["un bus"], ["un ours"], ["une vis", "pour visser"], ["un poisson"], ["presser", VERBE],
+  ["assurer", VERBE], ["gris", "la couleur"], ["une souris"], ["des enfants"], ["tu joues", "le verbe jouer"],
+  ["nous dansons", "le verbe danser"], ["tu fais", "le verbe faire"], ["mon cousin"], ["la cuisine"],
+  ["le désert", "comme le Sahara"], ["croiser", VERBE]]);
+THEMES.push({ id:"d11", nom:"11 · La lettre s", e:"🟣", c:"var(--dictee)", dictee:true, muet:true, maitrise:2,
+  mots:[...L11A, ...L11B, ...M11.filter(w => !ids([...L11A, ...L11B]).includes(w.en))],
+  parties:[
+    { id:"l11a", nom:"Liste 11 •", e:"✏️", mots:ids(L11A) },
+    { id:"l11b", nom:"Liste 11 ••", e:"✏️", mots:ids(L11B) },
+    { id:"m11", nom:"Les mots du mémo", e:"🗂️", mots:ids(M11) },
+    { id:"t11",  nom:"Tout mélangé", e:"🏆" },
+  ] });
+
 demarrer({ titre:"Dictée", e:"✏️" });
 </script>
 </body>
