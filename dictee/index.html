@@ -65,6 +65,34 @@ THEMES.push({ id:"d11", nom:"11 · La lettre s", e:"🟣", c:"var(--dictee)", di
     { id:"t11",  nom:"Tout mélangé", e:"🏆" },
   ] });
 
+/* ---- 12 à 20 : listes seules (• et ••) ---- */
+[
+  [12, "La lettre o", [["le panda"], ["roux", "la couleur du renard"], ["un arbre"], ["mignon"], ["la forêt"]],
+    [["l'écorce"], ["le bambou"], ["un oiseau"], ["le sommet"], ["un œuf"]]],
+  [13, "La lettre h", [["un cahier"], ["avoir hâte", "comme dans : j'ai hâte"], ["chaque", "comme dans : chaque jour"], ["l'art", "comme la peinture ou le dessin"], ["visuel"]],
+    [["la calligraphie"], ["une technique"], ["heureux"], ["la photo"], ["apprendre", VERBE]]],
+  [14, "La lettre m", [["l'Océanie"], ["la mer", "on s'y baigne"], ["la promenade"], ["commencer", VERBE], ["un album"]],
+    [["un marin"], ["comment", "comme dans : comment vas-tu ?"], ["emmener", VERBE], ["un millier", "environ mille"], ["une ile"]]],
+  [15, "La lettre c", [["l'océan"], ["du corail"], ["contempler", VERBE], ["un copain"], ["l'Australie"]],
+    [["un coquillage"], ["chercher", VERBE], ["coloré"], ["déçu"], ["certains", "comme dans : certains enfants"]]],
+  [16, "Les consonnes doubles", [["une ville"], ["arriver", VERBE], ["comme", "comme dans : comme toi"], ["s'appeler", VERBE], ["connu"]],
+    [["au milieu de"], ["une colline"], ["immense"], ["le désert", "comme le Sahara"], ["la brousse"]]],
+  [17, "La lettre g", [["rouge"], ["un doigt"], ["la peinture"], ["plonger", VERBE], ["un dessin"]],
+    [["grâce", "comme dans : grâce à toi"], ["un pot", "comme un pot de confiture"], ["aborigène"], ["signer", VERBE], ["partager", VERBE]]],
+  [18, "La lettre i", [["un dingo"], ["un animal"], ["sauvage"], ["important"], ["le nombre"]],
+    [["une empreinte"], ["le sable"], ["un insecte"], ["laisser", VERBE], ["la faim", "quand on a envie de manger"]]],
+  [19, "La lettre i (suite)", [["un livre"], ["un documentaire"], ["travailler", VERBE], ["une bibliothèque"], ["l'Afrique"]],
+    [["merveilleux"], ["feuilleter", VERBE], ["fouiller", VERBE], ["une fille"], ["trouver", VERBE]]],
+  [20, "Les graphies proches", [["un lion"], ["loin", "le contraire de près"], ["chasser", VERBE], ["la savane"], ["une famille"]],
+    [["la viande"], ["un carnivore"], ["une prairie"], ["un félin"], ["lointain"]]],
+].forEach(([n, titre, a, b]) => { const A = mots(a), B = mots(b);
+  THEMES.push({ id:"d" + n, nom:`${n} · ${titre}`, e:"🟣", c:"var(--dictee)", dictee:true, muet:true, maitrise:2, mots:[...A, ...B],
+    parties:[
+      { id:`l${n}a`, nom:`Liste ${n} •`, e:"✏️", mots:ids(A) },
+      { id:`l${n}b`, nom:`Liste ${n} ••`, e:"✏️", mots:ids(B) },
+      { id:`t${n}`, nom:"Tout mélangé", e:"🏆" },
+    ] }); });
+
 demarrer({ titre:"Dictée", e:"✏️" });
 </script>
 </body>
