@@ -38,6 +38,14 @@ const ETRE = { inf:"être", f:["suis", "es", "est", "sommes", "êtes", "sont"], 
   faux:[["suit", "sui"], ["est", "et"], ["es", "et"], ["somme", "somes"], ["ête", "étes"], ["son", "sons"]] };
 const AVOIR = { inf:"avoir", f:["ai", "as", "a", "avons", "avez", "ont"], c:["faim", "un chat", "un cahier", "hâte", "un copain"],
   faux:[["ais", "ait"], ["a", "à"], ["à", "as"], ["avon", "avont"], ["avé", "aver"], ["on", "onts"]] };
+ETRE.paire = AVOIR; AVOIR.paire = ETRE;
+// manger et lancer : le radical change avec « nous »
+const MANGER = { inf:"manger", f:["mange", "manges", "mange", "mangeons", "mangez", "mangent"], c:["une pomme", "des légumes", "du poisson", "à la cantine"],
+  faux:[["manges", "mangent"], ["mange", "mangent"], ["manges", "mangent"], ["mangons", "mangeont"], ["mangé", "manger"], ["mange", "manges"]],
+  note:"Avec « nous », on garde le e après le g pour entendre « ge » : nous mangeons." };
+const LANCER = { inf:"lancer", f:["lance", "lances", "lance", "lançons", "lancez", "lancent"], c:["le ballon", "la balle", "un caillou", "les dés"],
+  faux:[["lances", "lancent"], ["lance", "lancent"], ["lances", "lancent"], ["lancons", "lançont"], ["lancé", "lancer"], ["lance", "lances"]],
+  note:"Avec « nous », le c prend une cédille pour entendre « s » : nous lançons." };
 // fautes d'orthographe qui s'entendent pareil (1er groupe)
 const FAUX_ER = [["es", "ent"], ["e", "ent"], ["es", "ent"], ["on", "ont"], ["é", "er"], ["e", "es"]];
 const fauxDe = (v, p) => v.faux ? v.faux[p] : FAUX_ER[p].map(t => v.rad + t);
@@ -47,7 +55,7 @@ function tire(pool){ const v = un(pool), p = hasard(0, 5), pr = pronom(v, p); re
 const phrase = x => `${Maj(colle(x.pr, x.bon))} ${x.c}.`;
 const rappel = x => `${phrase(x)} (${x.v.inf} avec ${x.pr === "j'" ? "je" : x.pr})`;
 const astuce = x => x.v.groupe ? `Avec « ${x.p === 0 ? "je" : PRON[x.p].join(" / ")} », la terminaison est -${TERM[x.p]} : ${x.v.rad}${TERM[x.p]}.`
-  : `${Maj(x.v.inf)} : ${x.v.f.map((f, p) => colle(pronom(x.v, p, PRON[p][0]), f)).join(", ")}.`;
+  : `${Maj(x.v.inf)} : ${x.v.f.map((f, p) => colle(pronom(x.v, p, PRON[p][0]), f)).join(", ")}.${x.v.note ? " " + x.v.note : ""}`;
 const trou = x => `<span style="white-space:nowrap">${x.pr === "j'" ? "J'" : Maj(x.pr)} …</span> ${x.c}. <span class="doux">(${x.v.inf})</span>`;
 
 const G = {
@@ -59,7 +67,8 @@ const G = {
   // le bon verbe dans la phrase
   conjugaison(pool){ const x = tire(pool);
     let autres = [...new Set(x.v.f)].filter(f => f !== x.bon);
-    if (!x.v.groupe){ const autre = x.v === ETRE ? AVOIR : ETRE; autres = [autre.f[x.p], ...pris(autres, 2)]; }
+    if (x.v.paire) autres = [x.v.paire.f[x.p], ...pris(autres, 2)];
+    else if (x.v.note && x.p === 3) autres = [x.v.faux[3][0], ...pris(autres, 2)];
     return { kind:"qcm", consigne:"Choisis le verbe bien conjugué.", html:trou(x),
       choix:melange([x.bon, ...pris(autres, 3)]), bonne:x.bon, rappel:rappel(x), astuce:astuce(x) }; },
   // la bonne orthographe (fautes qui s'entendent pareil)
@@ -82,7 +91,12 @@ const G = {
       mots, cible:[bonP, x.bon, x.c].join(" "), bonne:[bonP, x.bon, x.c].join("|"), rappel:rappel(x), astuce:astuce(x) }; },
   // j'écris le verbe
   ecrire(pool){ const x = tire(pool);
-    return { kind:"texte", consigne:"Écris le verbe conjugué.", html:trou(x), ok:[x.bon], aide:"le verbe seulement", bonne:x.bon, rappel:rappel(x), astuce:astuce(x) }; },
+    return { kind:"texte", consigne:"Écris le verbe en entier, bien conjugué.", html:trou(x), ok:[x.bon, colle(x.pr, x.bon)], aide:"le verbe en entier", bonne:x.bon, rappel:rappel(x), astuce:astuce(x) }; },
+  // je conjugue : le pronom seul, sans phrase
+  conjuguer(pool){ const x = tire(pool);
+    return { kind:"texte", consigne:`Conjugue le verbe ${x.v.inf} au présent. Écris le verbe en entier.`,
+      html:`<b>${x.pr === "j'" ? "J'" : Maj(x.pr)}</b> … <span class="doux">(${x.v.inf})</span>`, ok:[x.bon, colle(x.pr, x.bon)], aide:"le verbe en entier",
+      bonne:x.bon, rappel:`${Maj(colle(x.pr, x.bon))} (${x.v.inf})`, astuce:astuce(x) }; },
 };
 const PARTIES = {
   terminaison:{fr:"La terminaison", d:"je choisis la bonne fin du verbe", e:"🧩"},
@@ -90,7 +104,8 @@ const PARTIES = {
   orthographe:{fr:"La bonne orthographe", d:"ils se disent pareil, lequel est juste ?", e:"🔍"},
   pronom:{fr:"Le bon pronom", d:"je choisis qui fait l'action", e:"👧"},
   etiquettes:{fr:"Les étiquettes", d:"je remets la phrase dans l'ordre", e:"🏷️"},
-  ecrire:{fr:"J'écris", d:"j'écris le verbe moi-même", e:"🚀"},
+  ecrire:{fr:"Difficile · J'écris le verbe", d:"j'écris le verbe en entier dans la phrase", e:"🚀"},
+  conjuguer:{fr:"Difficile · Je conjugue", d:"j'écris le verbe en entier avec chaque pronom", e:"🔥"},
 };
 const parties = l => l.map(k => ({ en:k, ...PARTIES[k] }));
 const gens = (l, pool) => Object.fromEntries(l.map(k => [k, () => G[k](pool)]));
@@ -118,12 +133,20 @@ const LECON_EA = `<div class="calc"><b>Être</b> et <b>avoir</b> ne se conjuguen
   ${tab("Avoir", AVOIR.f, ["j'", "tu", "il, elle, on", "nous", "vous", "ils, elles"])}
   <div class="calc">💡 Attention aux mots qui se disent pareil :<br><b>tu es</b> / <b>il est</b> &nbsp;·&nbsp; <b>tu as</b> / <b>il a</b> (sans accent !) &nbsp;·&nbsp; <b>ils sont</b> / <b>ils ont</b></div>`;
 
-const K_ER = ["terminaison", "conjugaison", "orthographe", "pronom", "etiquettes", "ecrire"];
-const K_EA = ["conjugaison", "orthographe", "pronom", "etiquettes", "ecrire"];
+const K_ER = ["terminaison", "conjugaison", "orthographe", "pronom", "etiquettes", "ecrire", "conjuguer"];
+const K_EA = ["conjugaison", "orthographe", "pronom", "etiquettes", "ecrire", "conjuguer"];
+const P4 = ["je", "tu", "il, elle, on", "nous", "vous", "ils, elles"];
+const LECON_4 = `<div class="calc">Les verbes à savoir conjuguer au présent : <b>manger</b>, <b>lancer</b>, <b>être</b> et <b>avoir</b>.</div>
+  ${tab("Manger", MANGER.f.map((f, p) => p === 3 ? "mang<b>e</b>ons" : f), P4)}
+  <div class="calc">💡 ${MANGER.note}</div>
+  ${tab("Lancer", LANCER.f.map((f, p) => p === 3 ? "lan<b>ç</b>ons" : f), P4)}
+  <div class="calc">💡 ${LANCER.note}</div>
+  ${LECON_EA}`;
 [
+  { id:"cj4", nom:"Manger, lancer, être et avoir", e:"🍎", k:K_EA, pool:[MANGER, LANCER, ETRE, AVOIR], regle:LECON_4 },
   { id:"cj1", nom:"Le présent des verbes en -er", e:"✏️", k:K_ER, pool:VER, regle:LECON_ER },
   { id:"cj2", nom:"Être et avoir au présent", e:"⭐", k:K_EA, pool:[ETRE, AVOIR], regle:LECON_EA },
-  { id:"cj3", nom:"Je révise tout", e:"🏆", k:K_EA, pool:[...VER, ETRE, AVOIR, ETRE, AVOIR, ETRE, AVOIR], regle:LECON_ER + "<h2>Être et avoir</h2>" + LECON_EA },
+  { id:"cj3", nom:"Je révise tout", e:"🏆", k:K_EA, pool:[...VER, ...Array(3).fill([MANGER, LANCER, ETRE, AVOIR]).flat()], regle:LECON_ER + "<h2>Manger, lancer, être et avoir</h2>" + LECON_4 },
 ].forEach(x => THEMES.push({ id:x.id, nom:x.nom, titre:x.nom, matiere:"Français", e:x.e, c:"var(--francais)",
   gram:true, muet:true, maitrise:5, unite:"niveaux", nb:8, regle:x.regle, regleNom:"La leçon", mots:parties(x.k), gen:gens(x.k, x.pool) }));
 
